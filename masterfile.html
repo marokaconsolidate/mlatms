@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Ministry of Lands & Agriculture | Fleet Management System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+        body { background: #f1f5f9; min-height: 100vh; }
+        .login-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #0f2b3d 0%, #1b4f72 100%); padding: 20px; }
+        .login-card { background: white; border-radius: 48px; padding: 40px 32px; max-width: 500px; width: 100%; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); text-align: center; }
+        .login-card h1 { font-size: 1.8rem; color: #0f2b3d; margin-bottom: 8px; }
+        .tab-buttons { display: flex; gap: 12px; margin-bottom: 32px; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; }
+        .tab-btn { flex: 1; background: none; border: none; padding: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; border-radius: 40px; color: #4a6a85; transition: all 0.2s; }
+        .tab-btn.active { background: #1e4a6b; color: white; }
+        .login-form { display: none; text-align: left; }
+        .login-form.active-form { display: block; }
+        .login-form input { width: 100%; padding: 14px 16px; margin: 12px 0; border: 1px solid #cbd5e1; border-radius: 28px; font-size: 0.95rem; outline: none; }
+        .login-form input:focus { border-color: #1e4a6b; box-shadow: 0 0 0 2px rgba(30,74,107,0.2); }
+        .login-form button { width: 100%; background: #1e4a6b; color: white; padding: 14px; border: none; border-radius: 40px; font-weight: bold; font-size: 1rem; cursor: pointer; transition: 0.2s; }
+        .login-form button:hover { background: #0f3b56; }
+        .dashboard-container { display: none; }
+        .dashboard-header { background: white; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .logout-btn { background: #b91c2c; padding: 8px 20px; border-radius: 30px; color: white; border: none; cursor: pointer; font-weight: 600; }
+        .main-tabs { display: flex; gap: 4px; background: white; padding: 0 16px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; position: sticky; top: 70px; z-index: 99; overflow-x: auto; }
+        .main-tab { padding: 12px 18px; background: none; border: none; font-weight: 600; cursor: pointer; color: #4a6a85; border-bottom: 3px solid transparent; transition: 0.2s; white-space: nowrap; }
+        .main-tab.active { color: #1e4a6b; border-bottom-color: #1e4a6b; }
+        .dashboard-content { padding: 28px 32px; max-width: 1600px; margin: 0 auto; }
+        .tab-pane { display: none; }
+        .tab-pane.active-pane { display: block; }
+        .card { background: white; border-radius: 24px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .form-grid input, .form-grid select, .form-grid textarea { width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 16px; font-size: 0.9rem; }
+        .form-grid textarea { resize: vertical; min-height: 60px; }
+        button { background: #1e4a6b; color: white; border: none; padding: 10px 20px; border-radius: 30px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        button:hover { background: #0f3b56; }
+        .btn-secondary { background: #e2e8f0; color: #1f3a4b; }
+        .btn-secondary:hover { background: #cbd5e1; }
+        .search-bar { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center; }
+        .search-bar input { padding: 10px 16px; border-radius: 30px; border: 1px solid #cbd5e1; flex: 2; outline: none; }
+        .table-wrapper { overflow-x: auto; max-height: 500px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        th, td { padding: 10px 6px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+        th { background: #f8fafc; font-weight: 600; position: sticky; top: 0; }
+        .action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+        .edit-btn { background: #2c7da0; color: white; padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; border: none; cursor: pointer; }
+        .delete-btn { background: #b91c2c; color: white; padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; border: none; cursor: pointer; }
+        .reset-btn { background: #d97706; color: white; padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; border: none; cursor: pointer; }
+        @media print {
+            body * { visibility: hidden; }
+            .print-area, .print-area * { visibility: visible; }
+            .print-area { position: absolute; top: 0; left: 0; width: 100%; }
+            @page { size: landscape; margin: 1.5cm; }
+        }
+        @media (max-width: 768px) { .dashboard-content { padding: 16px; } .form-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div id="loginPage" class="login-container">
+    <div class="login-card">
+        <h1>🌾 Ministry of Lands & Agriculture</h1>
+        <p>Integrated Fleet Management System</p>
+        <div class="tab-buttons">
+            <button class="tab-btn active" data-tab="admin">👑 Admin</button>
+            <button class="tab-btn" data-tab="user">👤 User</button>
+            <button class="tab-btn" data-tab="guest">👁️ Guest</button>
+        </div>
+        <div id="adminForm" class="login-form active-form">
+            <input type="text" id="adminUsername" placeholder="Admin Username">
+            <input type="password" id="adminPassword" placeholder="Password">
+            <button onclick="handleLogin('admin')">Login as Admin</button>
+        </div>
+        <div id="userForm" class="login-form">
+            <input type="text" id="userUsername" placeholder="Username">
+            <input type="password" id="userPassword" placeholder="Password">
+            <button onclick="handleLogin('user')">Login as User</button>
+        </div>
+        <div id="guestForm" class="login-form">
+            <button onclick="handleLogin('guest')">Enter as Guest</button>
+        </div>
+    </div>
+</div>
+
+<div id="dashboard" class="dashboard-container">
+    <div class="dashboard-header">
+        <h2>🌾 Ministry of Lands & Agriculture | Integrated Fleet Management</h2>
+        <div><span id="roleDisplay"></span> <button class="logout-btn" onclick="logout()">Logout</button></div>
+    </div>
+    <div class="main-tabs" id="mainTabs">
+        <button class="main-tab active" data-pane="fleet">🚚 Fleet Register</button>
+        <button class="main-tab" data-pane="gpo">📋 GPO Records</button>
+        <button class="main-tab" data-pane="invoice">🧾 Invoice Records</button>
+        <button class="main-tab" data-pane="logbook">📓 Log Book</button>
+        <button class="main-tab" data-pane="bulkFuel">⛽ Bulk Fuel</button>
+        <button class="main-tab" data-pane="accident">⚠️ Accident</button>
+        <button class="main-tab" data-pane="maintenance">🔧 Maintenance</button>
+        <button class="main-tab" data-pane="utilization">📊 Utilization</button>
+        <button class="main-tab" data-pane="spreadsheet">📈 Master Sheet</button>
+        <button id="adminPanelTab" class="main-tab" data-pane="adminPanel" style="display:none;">⚙️ Admin</button>
+    </div>
+    <div class="dashboard-content">
+        <!-- FLEET REGISTER -->
+        <div id="fleetPane" class="tab-pane active-pane">
+            <div id="fleetFormCard" class="card" style="display:none;"><h3>➕ Register Vehicle</h3><div class="form-grid">
+                <div><label>Reg No *</label><input id="fleetRegNo"></div>
+                <div><label>District</label><select id="fleetDistrict"><option value="">Select</option><option>Gaborone</option><option>Francistown</option><option>Lobatse</option><option>Selebi-Phikwe</option><option>Jwaneng</option><option>Kasane</option><option>Ghanzi</option><option>Tsabong</option><option>Kanye</option><option>Molepolole</option><option>Serowe</option><option>Mahalapye</option><option>Palapye</option><option>Maun</option><option>Mochudi</option></select></div>
+                <div><label>Location</label><input id="fleetLocation" placeholder="Specific location"></div>
+                <div><label>Make</label><input id="fleetMake"></div><div><label>Model</label><input id="fleetModel"></div>
+                <div><label>Year</label><input id="fleetYear" type="number"></div>
+                <div><label>Purchase Year</label><input id="fleetPurchaseYear" type="number"></div>
+                <div><label>Purchase Price (BWP)</label><input id="fleetPrice" type="number"></div>
+                <div><label>Procurement Method</label><select id="fleetProcurement"><option>Open Tender</option><option>Direct Procurement</option><option>Lease</option></select></div>
+                <div><label>Chassis</label><input id="fleetChassis"></div><div><label>Engine</label><input id="fleetEngine"></div>
+                <div><label>Status</label><select id="fleetStatus"><option>Active</option><option>In Workshop</option><option>Retired</option></select></div>
+                <div><label>Department</label><select id="fleetDept"><option value="">Select</option><option>CORPORATE SERVICES</option><option>CROP PRODUCTION</option><option>ANIMAL PRODUCTION</option><option>VETERINARY SERVICES</option><option>AGRI-BUSINESS</option><option>PLANT HEALTH</option><option>FISHERIES AND APICULTURE</option></select></div>
+            </div><div><button id="saveFleetBtn">Save</button><button id="editFleetBtn" style="display:none;">Update</button><button id="cancelFleetEdit" style="display:none;">Cancel</button></div></div>
+            <div class="card"><h3>📋 Fleet Register</h3><div class="search-bar"><input id="searchFleet" placeholder="Search..."></div><div class="table-wrapper"><table id="fleetTable"><thead><tr><th>Reg No</th><th>District</th><th>Location</th><th>Make/Model</th><th>Year</th><th>Price</th><th>Status</th><th>Dept</th><th>Actions</th></tr></thead><tbody id="fleetTableBody"></tbody></table></div><button onclick="printTable('fleetTable', 'Fleet Register')">🖨️ Print</button></div>
+        </div>
+
+        <!-- GPO RECORDS -->
+        <div id="gpoPane" class="tab-pane">
+            <div id="gpoFormCard" class="card" style="display:none;"><h3>📌 GPO Record</h3><div class="form-grid">
+                <div><label>Reg No</label><input id="gpoRegNo"></div><div><label>Make</label><input id="gpoMake"></div><div><label>Model</label><input id="gpoModel"></div>
+                <div><label>GPO Number *</label><input id="gpoNumber"></div><div><label>GPO Date</label><input id="gpoDate" type="date"></div>
+                <div><label>Preparer</label><input id="gpoPreparer"></div>
+                <div><label>Department</label><select id="gpoDept"><option value="">Select</option><option>CORPORATE SERVICES</option><option>CROP PRODUCTION</option><option>ANIMAL PRODUCTION</option><option>VETERINARY SERVICES</option><option>AGRI-BUSINESS</option><option>PLANT HEALTH</option><option>FISHERIES AND APICULTURE</option></select></div>
+                <div><label>Description</label><textarea id="gpoDescription" rows="2"></textarea></div><div><label>Garage</label><input id="gpoGarage"></div>
+                <div><label>Status</label><select id="gpoStatus"><option>Active</option><option>Completed</option></select></div>
+            </div><div><button id="saveGpoBtn">Save</button><button id="editGpoBtn" style="display:none;">Update</button><button id="cancelGpoEdit" style="display:none;">Cancel</button></div></div>
+            <div class="card"><h3>📋 GPO Records List</h3><div class="search-bar"><input id="searchGpo" placeholder="Search..."></div><div class="table-wrapper"><table id="gpoTable"><thead><tr><th>Reg No</th><th>GPO #</th><th>Date</th><th>Dept</th><th>Garage</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead><tbody id="gpoTableBody"></tbody></table></div><button onclick="printTable('gpoTable', 'GPO Records')">🖨️ Print</button></div>
+        </div>
+
+        <!-- INVOICE RECORDS -->
+        <div id="invoicePane" class="tab-pane">
+            <div id="invoiceFormCard" class="card" style="display:none;"><h3>🧾 Invoice Record</h3><div class="form-grid">
+                <div><label>Reg No</label><input id="invRegNo"></div><div><label>Make</label><input id="invMake"></div><div><label>Model</label><input id="invModel"></div>
+                <div><label>Invoice Number *</label><input id="invNumber"></div><div><label>Invoice Date</label><input id="invDate" type="date"></div>
+                <div><label>Preparer</label><input id="invPreparer"></div>
+                <div><label>Department</label><select id="invDept"><option value="">Select</option><option>CORPORATE SERVICES</option><option>CROP PRODUCTION</option><option>ANIMAL PRODUCTION</option><option>VETERINARY SERVICES</option><option>AGRI-BUSINESS</option><option>PLANT HEALTH</option><option>FISHERIES AND APICULTURE</option></select></div>
+                <div><label>Description</label><textarea id="invDescription" rows="2"></textarea></div><div><label>Garage</label><input id="invGarage"></div>
+                <div><label>Status</label><select id="invStatus"><option>Active</option><option>Completed</option></select></div>
+            </div><div><button id="saveInvBtn">Save</button><button id="editInvBtn" style="display:none;">Update</button><button id="cancelInvEdit" style="display:none;">Cancel</button></div></div>
+            <div class="card"><h3>🧾 Invoice Records List</h3><div class="search-bar"><input id="searchInv" placeholder="Search..."></div><div class="table-wrapper"><table id="invTable"><thead><tr><th>Reg No</th><th>Invoice #</th><th>Date</th><th>Dept</th><th>Garage</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead><tbody id="invTableBody"></tbody></table></div><button onclick="printTable('invTable', 'Invoice Records')">🖨️ Print</button></div>
+        </div>
+
+        <!-- LOGBOOK -->
+        <div id="logbookPane" class="tab-pane">
+            <div id="logFormCard" class="card" style="display:none;"><h3>📓 Log Entry</h3><div class="form-grid">
+                <div><label>Reg No *</label><input id="logRegNo"></div><div><label>Driver *</label><input id="logDriver"></div>
+                <div><label>Departure</label><input id="logDeparture" type="datetime-local"></div>
+                <div><label>Return</label><input id="logReturn" type="datetime-local"></div>
+                <div><label>Purpose</label><input id="logPurpose"></div>
+                <div><label>Issued By</label><input id="logIssuedBy"></div>
+                <div><label>Odometer Start</label><input id="logOdoStart" type="number"></div>
+                <div><label>Odometer End</label><input id="logOdoEnd" type="number"></div>
+                <div><label>Remarks</label><textarea id="logRemarks" rows="2"></textarea></div>
+            </div><div><button id="saveLogBtn">Save</button><button id="editLogBtn" style="display:none;">Update</button><button id="cancelLogEdit" style="display:none;">Cancel</button></div></div>
+            <div class="card"><h3>📋 Log Book History</h3><div class="search-bar"><input id="searchLog" placeholder="Search..."></div><div class="table-wrapper"><table id="logTable"><thead><tr><th>Reg No</th><th>Driver</th><th>Departure</th><th>Return</th><th>Purpose</th><th>Odometer</th><th>Actions</th></tr></thead><tbody id="logTableBody"></tbody></table></div><button onclick="printTable('logTable', 'Log Book')">🖨️ Print</button></div>
+        </div>
+
+        <!-- BULK FUEL -->
+        <div id="bulkFuelPane" class="tab-pane">
+            <div id="fuelFormCard" class="card" style="display:none;"><h3>⛽ Bulk Fuel Entry</h3><div class="form-grid">
+                <div><label>Date</label><input id="fuelDate" type="date"></div>
+                <div><label>Fuel Type</label><select id="fuelType"><option>Petrol</option><option>Diesel</option></select></div>
+                <div><label>Bulk Code *</label><input id="fuelCode" placeholder="Bulk reference"></div>
+                <div><label>Amount (Litres)</label><input id="fuelAmount" type="number" step="0.01"></div>
+                <div><label>Department</label><select id="fuelDept"><option value="">Select</option><option>CORPORATE SERVICES</option><option>CROP PRODUCTION</option><option>ANIMAL PRODUCTION</option><option>VETERINARY SERVICES</option><option>AGRI-BUSINESS</option><option>PLANT HEALTH</option><option>FISHERIES AND APICULTURE</option></select></div>
+                <div><label>District</label><select id="fuelDistrict"><option value="">Select</option><option>Gaborone</option><option>Francistown</option><option>Lobatse</option><option>Serowe</option><option>Maun</option></select></div>
+                <div><label>Station</label><input id="fuelStation" placeholder="Station name"></div>
+                <div><label>Usage Type</label><select id="fuelUsage"><option>Vehicle</option><option>Generator</option><option>Equipment</option></select></div>
+            </div><div><button id="saveFuelBtn">Save</button><button id="editFuelBtn" style="display:none;">Update</button><button id="cancelFuelEdit" style="display:none;">Cancel</button></div></div>
+            <div class="card"><h3>⛽ Fuel Inventory</h3><div class="search-bar"><input id="searchFuel" placeholder="Search..."></div><div class="table-wrapper"><table id="fuelTable"><thead><tr><th>Date</th><th>Fuel Type</th><th>Bulk Code</th><th>Litres</th><th>Department</th><th>District</th><th>Station</th><th>Actions</th></tr></thead><tbody id="fuelTableBody"></tbody></table></div><button onclick="printTable('fuelTable', 'Bulk Fuel Inventory')">🖨️ Print</button></div>
+        </div>
+
+        <!-- ACCIDENT -->
+        <div id="accidentPane" class="tab-pane">
+            <div id="accFormCard" class="card" style="display:none;"><h3>⚠️ Accident/Misuse Report</h3><div class="form-grid">
+                <div><label>BX Reg No</label><input id="accBxReg" placeholder="BX registration"></div>
+                <div><label>PRVT Reg No</label><input id="accPrvtReg" placeholder="Private registration"></div>
+                <div><label>Department</label><select id="accDept"><option value="">Select</option><option>CORPORATE SERVICES</option><option>CROP PRODUCTION</option><option>ANIMAL PRODUCTION</option><option>VETERINARY SERVICES</option><option>AGRI-BUSINESS</option><option>PLANT HEALTH</option><option>FISHERIES AND APICULTURE</option></select></div>
+                <div><label>Accident Date</label><input id="accDate" type="date"></div>
+                <div><label>Damage Cost BX (BWP)</label><input id="accCostBx" type="number" step="0.01"></div>
+                <div><label>Damage Cost PRVT (BWP)</label><input id="accCostPrvt" type="number" step="0.01"></div>
+                <div><label>Person Responsible</label><input id="accPerson" placeholder="Full name"></div>
+            </div><div><button id="saveAccBtn">Save</button><button id="editAccBtn" style="display:none;">Update</button><button id="cancelAccEdit" style="display:none;">Cancel</button></div></div>
+            <div class="card"><h3>📋 Accident Reports</h3><div class="search-bar"><input id="searchAcc" placeholder="Search..."></div><div class="table-wrapper"><table id="accTable"><thead><tr><th>BX Reg</th><th>PRVT Reg</th><th>Dept</th><th>Date</th><th>Cost BX</th><th>Cost PRVT</th><th>Responsible</th><th>Actions</th></tr></thead><tbody id="accTableBody"></tbody></table></div><button onclick="printTable('accTable', 'Accident Reports')">🖨️ Print</button></div>
+        </div>
+
+        <!-- MAINTENANCE -->
+        <div id="maintenancePane" class="tab-pane">
+            <div id="maintFormCard" class="card" style="display:none;"><h3>🔧 Maintenance Record</h3><div class="form-grid">
+                <div><label>Reg No *</label><input id="maintRegNo"></div><div><label>Make</label><input id="maintMake"></div><div><label>Model</label><input id="maintModel"></div>
+                <div><label>Department</label><select id="maintDept"><option value="">Select</option><option>CORPORATE SERVICES</option><option>CROP PRODUCTION</option><option>ANIMAL PRODUCTION</option><option>VETERINARY SERVICES</option><option>AGRI-BUSINESS</option><option>PLANT HEALTH</option><option>FISHERIES AND APICULTURE</option></select></div>
+                <div><label>Job Description</label><textarea id="maintDescription" rows="2"></textarea></div>
+                <div><label>Date to Workshop</label><input id="maintDate" type="date"></div>
+                <div><label>Garage Name</label><input id="maintGarage"></div>
+                <div><label>Days in Workshop</label><input id="maintDays" type="number"></div>
+                <div><label>Cost (Pula)</label><input id="maintCost" type="number" step="0.01"></div>
+                <div><label>Status</label><select id="maintStatus"><option>Pending</option><option>In Progress</option><option>Completed</option></select></div>
+            </div><div><button id="saveMaintBtn">Save</button><button id="editMaintBtn" style="display:none;">Update</button><button id="cancelMaintEdit" style="display:none;">Cancel</button></div></div>
+            <div class="card"><h3>📋 Maintenance Reports</h3><div class="search-bar"><input id="searchMaint" placeholder="Search..."></div><div class="table-wrapper"><table id="maintTable"><thead><tr><th>Reg No</th><th>Make/Model</th><th>Dept</th><th>Job</th><th>Date</th><th>Garage</th><th>Days</th><th>Cost</th><th>Status</th><th>Actions</th></tr></thead><tbody id="maintTableBody"></tbody></table></div><button onclick="printTable('maintTable', 'Maintenance Reports')">🖨️ Print</button></div>
+        </div>
+
+        <!-- UTILIZATION -->
+        <div id="utilizationPane" class="tab-pane">
+            <div id="utilFormCard" class="card" style="display:none;"><h3>📊 Utilization Report</h3><div class="form-grid">
+                <div><label>Reg No *</label><input id="utilRegNo"></div><div><label>Department</label><select id="utilDept"><option value="">Select</option><option>CORPORATE SERVICES</option><option>CROP PRODUCTION</option><option>ANIMAL PRODUCTION</option><option>VETERINARY SERVICES</option><option>AGRI-BUSINESS</option><option>PLANT HEALTH</option><option>FISHERIES AND APICULTURE</option></select></div>
+                <div><label>Make</label><input id="utilMake"></div><div><label>Model</label><input id="utilModel"></div>
+                <div><label>Major Type</label><input id="utilMajorType"></div>
+                <div><label>Confirmed Kilometers</label><input id="utilConfirmedKm" type="number"></div>
+                <div><label>Workshop Days</label><input id="utilWorkshopDays" type="number"></div>
+                <div><label>Annual Kilometers</label><input id="utilAnnualKm" type="number"></div>
+                <div><label>Adjusted Annual Km</label><input id="utilAdjustedKm" type="number"></div>
+                <div><label>Utilization (%)</label><input id="utilPercent" type="number" step="0.01"></div>
+                <div><label>Location</label><input id="utilLocation"></div>
+                <div><label>Sub Location</label><input id="utilSubLocation"></div>
+            </div><div><button id="saveUtilBtn">Save</button><button id="editUtilBtn" style="display:none;">Update</button><button id="cancelUtilEdit" style="display:none;">Cancel</button></div></div>
+            <div class="card"><h3>📋 Utilization Reports</h3><div class="search-bar"><input id="searchUtil" placeholder="Search..."></div><div class="table-wrapper"><table id="utilTable"><thead><tr><th>Reg No</th><th>Dept</th><th>Make/Model</th><th>Type</th><th>Confirmed Km</th><th>Workshop Days</th><th>Annual Km</th><th>Utilization %</th><th>Actions</th></tr></thead><tbody id="utilTableBody"></tbody></table></div><button onclick="printTable('utilTable', 'Utilization Reports')">🖨️ Print</button></div>
+        </div>
+
+        <!-- MASTER SPREADSHEET -->
+        <div id="spreadsheetPane" class="tab-pane"><div class="card"><h3>📊 Master Spreadsheet</h3><div class="search-bar"><input id="masterSearch" placeholder="Search..."></div><div class="table-wrapper"><table id="masterTable"><thead><tr><th>Type</th><th>Reg No</th><th>Reference</th><th>Date</th><th>Department</th><th>Details</th><th>Status</th></tr></thead><tbody id="masterTableBody"></tbody></table></div><button onclick="printTable('masterTable', 'Master Sheet')">🖨️ Print</button></div></div>
+
+        <!-- ADMIN PANEL -->
+        <div id="adminPanelPane" class="tab-pane"><div class="card"><h3>👑 Admin Panel - User Management</h3><div style="background: #f8fafc; padding: 20px; border-radius: 20px; margin-bottom: 24px;"><h4>➕ Create New User</h4><div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px;"><input id="newUserName" placeholder="Username" style="flex:1; padding: 10px; border-radius: 30px; border: 1px solid #cbd5e1;"><input id="newUserPass" placeholder="Password" type="password" style="flex:1; padding: 10px; border-radius: 30px; border: 1px solid #cbd5e1;"><select id="newUserRole" style="padding: 10px; border-radius: 30px;"><option>user</option><option>admin</option></select><button onclick="createUser()" style="background: #1e4a6b;">Create User</button></div></div><div><h4>📋 Registered Users</h4><div class="table-wrapper"><table id="usersTable" style="width:100%"><thead><tr><th>Username</th><th>Role</th><th>Actions</th></tr></thead><tbody id="usersList"></tbody></table></div><p style="margin-top: 12px; font-size: 12px; color: #6b7280;">Admin can add, delete users, and reset passwords.</p></div></div></div>
+    </div>
+</div>
+
+<script>
+    // DATA STORES
+    let fleetData = JSON.parse(localStorage.getItem('fleetData') || '[]');
+    let gpoData = JSON.parse(localStorage.getItem('gpoData') || '[]');
+    let invoiceData = JSON.parse(localStorage.getItem('invoiceData') || '[]');
+    let logbookData = JSON.parse(localStorage.getItem('logbookData') || '[]');
+    let fuelData = JSON.parse(localStorage.getItem('fuelData') || '[]');
+    let accidentData = JSON.parse(localStorage.getItem('accidentData') || '[]');
+    let maintenanceData = JSON.parse(localStorage.getItem('maintenanceData') || '[]');
+    let utilizationData = JSON.parse(localStorage.getItem('utilizationData') || '[]');
+    let usersData = JSON.parse(localStorage.getItem('usersData') || '[{"username":"admin","password":"admin123","role":"admin"},{"username":"user1","password":"user123","role":"user"}]');
+    
+    let currentUser = null;
+    let editIds = { fleet: null, gpo: null, invoice: null, logbook: null, fuel: null, accident: null, maintenance: null, utilization: null };
+
+    function saveAll() { 
+        localStorage.setItem('fleetData', JSON.stringify(fleetData)); 
+        localStorage.setItem('gpoData', JSON.stringify(gpoData)); 
+        localStorage.setItem('invoiceData', JSON.stringify(invoiceData)); 
+        localStorage.setItem('logbookData', JSON.stringify(logbookData)); 
+        localStorage.setItem('fuelData', JSON.stringify(fuelData)); 
+        localStorage.setItem('accidentData', JSON.stringify(accidentData)); 
+        localStorage.setItem('maintenanceData', JSON.stringify(maintenanceData)); 
+        localStorage.setItem('utilizationData', JSON.stringify(utilizationData)); 
+        localStorage.setItem('usersData', JSON.stringify(usersData)); 
+    }
+    
+    function escapeHtml(str) { if(!str) return ''; return String(str).replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'); }
+    
+    function renderAll() { 
+        renderFleet(); renderGpo(); renderInvoice(); renderLogbook(); renderFuel(); renderAccident(); renderMaintenance(); renderUtilization(); renderMaster(); 
+        if(currentUser?.role === 'admin') renderUsers(); 
+    }
+
+    // Helper to reset dashboard to default state (Fleet Register panel)
+    function resetToDefaultDashboard() {
+        // Remove active class from all main tabs
+        document.querySelectorAll('.main-tab').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        // Add active class to Fleet Register tab
+        const fleetTab = document.querySelector('.main-tab[data-pane="fleet"]');
+        if (fleetTab) fleetTab.classList.add('active');
+        
+        // Remove active class from all panes
+        document.querySelectorAll('.tab-pane').forEach(pane => {
+            pane.classList.remove('active-pane');
+        });
+        // Add active class to Fleet pane
+        const fleetPane = document.getElementById('fleetPane');
+        if (fleetPane) fleetPane.classList.add('active-pane');
+    }
+
+    // Helper to show/hide forms based on role
+    function updateFormVisibility() {
+        let isAdminOrUser = currentUser && (currentUser.role === 'admin' || currentUser.role === 'user');
+        const fleetForm = document.getElementById('fleetFormCard');
+        const gpoForm = document.getElementById('gpoFormCard');
+        const invoiceForm = document.getElementById('invoiceFormCard');
+        const logForm = document.getElementById('logFormCard');
+        const fuelForm = document.getElementById('fuelFormCard');
+        const accForm = document.getElementById('accFormCard');
+        const maintForm = document.getElementById('maintFormCard');
+        const utilForm = document.getElementById('utilFormCard');
+        
+        if (fleetForm) fleetForm.style.display = isAdminOrUser ? 'block' : 'none';
+        if (gpoForm) gpoForm.style.display = isAdminOrUser ? 'block' : 'none';
+        if (invoiceForm) invoiceForm.style.display = isAdminOrUser ? 'block' : 'none';
+        if (logForm) logForm.style.display = isAdminOrUser ? 'block' : 'none';
+        if (fuelForm) fuelForm.style.display = isAdminOrUser ? 'block' : 'none';
+        if (accForm) accForm.style.display = isAdminOrUser ? 'block' : 'none';
+        if (maintForm) maintForm.style.display = isAdminOrUser ? 'block' : 'none';
+        if (utilForm) utilForm.style.display = isAdminOrUser ? 'block' : 'none';
+    }
+
+    // FLEET FUNCTIONS
+    function renderFleet() { 
+        let search = document.getElementById('searchFleet')?.value.toLowerCase()||''; 
+        let filtered = fleetData.filter(v=> v.regNo?.toLowerCase().includes(search)||v.make?.toLowerCase().includes(search)); 
+        let html=''; 
+        for(let v of filtered) { 
+            let actions = '';
+            if(currentUser && (currentUser.role === 'admin' || currentUser.role === 'user')) {
+                actions = `<button class="edit-btn" onclick="editFleet('${v.id}')">Edit</button><button class="delete-btn" onclick="deleteFleet('${v.id}')">Del</button>`;
+            } else {
+                actions = 'View';
+            }
+            html+=`<tr><td style="white-space:nowrap;">${escapeHtml(v.regNo)}</td><td>${escapeHtml(v.district||'-')}</td><td>${escapeHtml(v.location||'-')}</td><td>${escapeHtml(v.make)} ${escapeHtml(v.model)}</td><td>${escapeHtml(v.year)}</td><td>${escapeHtml(v.price||'-')}</td><td>${escapeHtml(v.status)}</td><td>${escapeHtml(v.dept||'-')}</td><td class="action-btns">${actions}</td></tr>`; 
+        } 
+        document.getElementById('fleetTableBody').innerHTML = html||'<tr><td colspan="9">No vehicles found</td></tr>'; 
+    }
+    function saveFleet(){ let id = editIds.fleet || Date.now()+''; let rec = {id, regNo:document.getElementById('fleetRegNo').value, district:document.getElementById('fleetDistrict').value, location:document.getElementById('fleetLocation').value, make:document.getElementById('fleetMake').value, model:document.getElementById('fleetModel').value, year:document.getElementById('fleetYear').value, purchaseYear:document.getElementById('fleetPurchaseYear').value, price:document.getElementById('fleetPrice').value, procurement:document.getElementById('fleetProcurement').value, chassis:document.getElementById('fleetChassis').value, engine:document.getElementById('fleetEngine').value, status:document.getElementById('fleetStatus').value, dept:document.getElementById('fleetDept').value}; if(!rec.regNo) return alert('Registration required'); if(editIds.fleet){ let idx=fleetData.findIndex(v=>v.id==editIds.fleet); if(idx!==-1) fleetData[idx]=rec; editIds.fleet=null; } else fleetData.push(rec); saveAll(); renderAll(); clearFleetForm(); toggleEdit('fleet', false); }
+    function editFleet(id){ let v=fleetData.find(v=>v.id==id); if(v){ document.getElementById('fleetRegNo').value=v.regNo; document.getElementById('fleetDistrict').value=v.district||''; document.getElementById('fleetLocation').value=v.location||''; document.getElementById('fleetMake').value=v.make; document.getElementById('fleetModel').value=v.model; document.getElementById('fleetYear').value=v.year; document.getElementById('fleetPurchaseYear').value=v.purchaseYear||''; document.getElementById('fleetPrice').value=v.price||''; document.getElementById('fleetProcurement').value=v.procurement||''; document.getElementById('fleetChassis').value=v.chassis||''; document.getElementById('fleetEngine').value=v.engine||''; document.getElementById('fleetStatus').value=v.status; document.getElementById('fleetDept').value=v.dept||''; editIds.fleet=id; toggleEdit('fleet', true); } }
+    function deleteFleet(id){ if(confirm('Delete this vehicle?')){ fleetData=fleetData.filter(v=>v.id!=id); saveAll(); renderAll(); if(editIds.fleet==id) clearFleetForm(); } }
+    function clearFleetForm(){ document.querySelectorAll('#fleetFormCard .form-grid input, #fleetFormCard .form-grid select').forEach(i=>i.value=''); editIds.fleet=null; toggleEdit('fleet', false); }
+    function toggleEdit(type, is){ let prefix = type === 'fleet' ? 'Fleet' : type === 'gpo' ? 'Gpo' : type === 'invoice' ? 'Inv' : type === 'logbook' ? 'Log' : type === 'fuel' ? 'Fuel' : type === 'accident' ? 'Acc' : type === 'maintenance' ? 'Maint' : 'Util'; document.getElementById(`save${prefix}Btn`).style.display = is ? 'none' : 'inline-flex'; document.getElementById(`edit${prefix}Btn`).style.display = is ? 'inline-flex' : 'none'; document.getElementById(`cancel${prefix}Edit`).style.display = is ? 'inline-flex' : 'none'; }
+
+    // GPO
+    function renderGpo(){ let search = document.getElementById('searchGpo')?.value.toLowerCase()||''; let filtered = gpoData.filter(r=> r.regNo?.toLowerCase().includes(search)||r.gpoNumber?.toLowerCase().includes(search)); let html=''; for(let r of filtered){ let actions = (currentUser && (currentUser.role === 'admin' || currentUser.role === 'user')) ? `<button class="edit-btn" onclick="editGpo('${r.id}')">Edit</button><button class="delete-btn" onclick="deleteGpo('${r.id}')">Del</button>` : 'View'; html+=`<tr><td>${escapeHtml(r.regNo)}</td><td>${escapeHtml(r.gpoNumber)}</td><td>${escapeHtml(r.gpoDate||'-')}</td><td>${escapeHtml(r.dept||'-')}</td><td>${escapeHtml(r.garage||'-')}</td><td>${escapeHtml((r.description||'').substring(0,30))}</td><td>${escapeHtml(r.status)}</td><td class="action-btns">${actions}</td></tr>`; } document.getElementById('gpoTableBody').innerHTML = html||'<tr><td colspan="8">No records found</td></tr>'; }
+    function saveGpo(){ let id = editIds.gpo || Date.now()+''; let rec = {id, regNo:document.getElementById('gpoRegNo').value, make:document.getElementById('gpoMake').value, model:document.getElementById('gpoModel').value, gpoNumber:document.getElementById('gpoNumber').value, gpoDate:document.getElementById('gpoDate').value, preparer:document.getElementById('gpoPreparer').value, dept:document.getElementById('gpoDept').value, description:document.getElementById('gpoDescription').value, garage:document.getElementById('gpoGarage').value, status:document.getElementById('gpoStatus').value}; if(!rec.regNo||!rec.gpoNumber) return alert('Reg and GPO# required'); if(editIds.gpo){ let idx=gpoData.findIndex(r=>r.id==editIds.gpo); if(idx!==-1) gpoData[idx]=rec; editIds.gpo=null; } else gpoData.push(rec); saveAll(); renderAll(); clearGpoForm(); toggleEdit('gpo', false); }
+    function editGpo(id){ let r=gpoData.find(r=>r.id==id); if(r){ document.getElementById('gpoRegNo').value=r.regNo; document.getElementById('gpoMake').value=r.make||''; document.getElementById('gpoModel').value=r.model||''; document.getElementById('gpoNumber').value=r.gpoNumber; document.getElementById('gpoDate').value=r.gpoDate||''; document.getElementById('gpoPreparer').value=r.preparer||''; document.getElementById('gpoDept').value=r.dept||''; document.getElementById('gpoDescription').value=r.description||''; document.getElementById('gpoGarage').value=r.garage||''; document.getElementById('gpoStatus').value=r.status; editIds.gpo=id; toggleEdit('gpo', true); } }
+    function deleteGpo(id){ if(confirm('Delete?')){ gpoData=gpoData.filter(r=>r.id!=id); saveAll(); renderAll(); if(editIds.gpo==id) clearGpoForm(); } }
+    function clearGpoForm(){ document.querySelectorAll('#gpoPane .form-grid input, #gpoPane .form-grid select, #gpoPane .form-grid textarea').forEach(i=>i.value=''); editIds.gpo=null; toggleEdit('gpo', false); }
+
+    // INVOICE
+    function renderInvoice(){ let search = document.getElementById('searchInv')?.value.toLowerCase()||''; let filtered = invoiceData.filter(r=> r.regNo?.toLowerCase().includes(search)||r.invNumber?.toLowerCase().includes(search)); let html=''; for(let r of filtered){ let actions = (currentUser && (currentUser.role === 'admin' || currentUser.role === 'user')) ? `<button class="edit-btn" onclick="editInvoice('${r.id}')">Edit</button><button class="delete-btn" onclick="deleteInvoice('${r.id}')">Del</button>` : 'View'; html+=`<tr><td>${escapeHtml(r.regNo)}</td><td>${escapeHtml(r.invNumber)}</td><td>${escapeHtml(r.invDate||'-')}</td><td>${escapeHtml(r.dept||'-')}</td><td>${escapeHtml(r.garage||'-')}</td><td>${escapeHtml((r.description||'').substring(0,30))}</td><td>${escapeHtml(r.status)}</td><td class="action-btns">${actions}</td></tr>`; } document.getElementById('invTableBody').innerHTML = html||'<tr><td colspan="8">No records found</td></tr>'; }
+    function saveInvoice(){ let id = editIds.invoice || Date.now()+''; let rec = {id, regNo:document.getElementById('invRegNo').value, make:document.getElementById('invMake').value, model:document.getElementById('invModel').value, invNumber:document.getElementById('invNumber').value, invDate:document.getElementById('invDate').value, preparer:document.getElementById('invPreparer').value, dept:document.getElementById('invDept').value, description:document.getElementById('invDescription').value, garage:document.getElementById('invGarage').value, status:document.getElementById('invStatus').value}; if(!rec.regNo||!rec.invNumber) return alert('Reg and Invoice# required'); if(editIds.invoice){ let idx=invoiceData.findIndex(r=>r.id==editIds.invoice); if(idx!==-1) invoiceData[idx]=rec; editIds.invoice=null; } else invoiceData.push(rec); saveAll(); renderAll(); clearInvoiceForm(); toggleEdit('invoice', false); }
+    function editInvoice(id){ let r=invoiceData.find(r=>r.id==id); if(r){ document.getElementById('invRegNo').value=r.regNo; document.getElementById('invMake').value=r.make||''; document.getElementById('invModel').value=r.model||''; document.getElementById('invNumber').value=r.invNumber; document.getElementById('invDate').value=r.invDate||''; document.getElementById('invPreparer').value=r.preparer||''; document.getElementById('invDept').value=r.dept||''; document.getElementById('invDescription').value=r.description||''; document.getElementById('invGarage').value=r.garage||''; document.getElementById('invStatus').value=r.status; editIds.invoice=id; toggleEdit('invoice', true); } }
+    function deleteInvoice(id){ if(confirm('Delete?')){ invoiceData=invoiceData.filter(r=>r.id!=id); saveAll(); renderAll(); if(editIds.invoice==id) clearInvoiceForm(); } }
+    function clearInvoiceForm(){ document.querySelectorAll('#invoicePane .form-grid input, #invoicePane .form-grid select, #invoicePane .form-grid textarea').forEach(i=>i.value=''); editIds.invoice=null; toggleEdit('invoice', false); }
+
+    // LOGBOOK
+    function renderLogbook(){ let search = document.getElementById('searchLog')?.value.toLowerCase()||''; let filtered = logbookData.filter(l=> l.regNo?.toLowerCase().includes(search)||l.driver?.toLowerCase().includes(search)); let html=''; for(let l of filtered){ let actions = (currentUser && (currentUser.role === 'admin' || currentUser.role === 'user')) ? `<button class="edit-btn" onclick="editLog('${l.id}')">Edit</button><button class="delete-btn" onclick="deleteLog('${l.id}')">Del</button>` : 'View'; html+=`<tr><td>${escapeHtml(l.regNo)}</td><td>${escapeHtml(l.driver)}</td><td>${escapeHtml(l.departure?.replace('T',' ')||'-')}</td><td>${escapeHtml(l.return?.replace('T',' ')||'-')}</td><td>${escapeHtml(l.purpose||'-')}</td><td>${escapeHtml(l.odoStart||'-')}/${escapeHtml(l.odoEnd||'-')}</td><td class="action-btns">${actions}</td></tr>`; } document.getElementById('logTableBody').innerHTML = html||'<tr><td colspan="7">No records found</td></tr>'; }
+    function saveLog(){ let id = editIds.logbook || Date.now()+''; let rec = {id, regNo:document.getElementById('logRegNo').value, driver:document.getElementById('logDriver').value, departure:document.getElementById('logDeparture').value, return:document.getElementById('logReturn').value, purpose:document.getElementById('logPurpose').value, issuedBy:document.getElementById('logIssuedBy').value, odoStart:document.getElementById('logOdoStart').value, odoEnd:document.getElementById('logOdoEnd').value, remarks:document.getElementById('logRemarks').value}; if(!rec.regNo||!rec.driver) return alert('Reg and Driver required'); if(editIds.logbook){ let idx=logbookData.findIndex(l=>l.id==editIds.logbook); if(idx!==-1) logbookData[idx]=rec; editIds.logbook=null; } else logbookData.push(rec); saveAll(); renderAll(); clearLogForm(); toggleEdit('logbook', false); }
+    function editLog(id){ let l=logbookData.find(l=>l.id==id); if(l){ document.getElementById('logRegNo').value=l.regNo; document.getElementById('logDriver').value=l.driver; document.getElementById('logDeparture').value=l.departure||''; document.getElementById('logReturn').value=l.return||''; document.getElementById('logPurpose').value=l.purpose||''; document.getElementById('logIssuedBy').value=l.issuedBy||''; document.getElementById('logOdoStart').value=l.odoStart||''; document.getElementById('logOdoEnd').value=l.odoEnd||''; document.getElementById('logRemarks').value=l.remarks||''; editIds.logbook=id; toggleEdit('logbook', true); } }
+    function deleteLog(id){ if(confirm('Delete?')){ logbookData=logbookData.filter(l=>l.id!=id); saveAll(); renderAll(); if(editIds.logbook==id) clearLogForm(); } }
+    function clearLogForm(){ document.querySelectorAll('#logbookPane .form-grid input, #logbookPane .form-grid textarea').forEach(i=>i.value=''); editIds.logbook=null; toggleEdit('logbook', false); }
+
+    // BULK FUEL
+    function renderFuel(){ let search = document.getElementById('searchFuel')?.value.toLowerCase()||''; let filtered = fuelData.filter(f=> f.fuelType?.toLowerCase().includes(search)||f.bulkCode?.toLowerCase().includes(search)); let html=''; for(let f of filtered){ let actions = (currentUser && (currentUser.role === 'admin' || currentUser.role === 'user')) ? `<button class="edit-btn" onclick="editFuel('${f.id}')">Edit</button><button class="delete-btn" onclick="deleteFuel('${f.id}')">Del</button>` : 'View'; html+=`<tr><td>${escapeHtml(f.date||'-')}</td><td>${escapeHtml(f.fuelType)}</td><td>${escapeHtml(f.bulkCode)}</td><td>${escapeHtml(f.amount)}</td><td>${escapeHtml(f.dept||'-')}</td><td>${escapeHtml(f.district||'-')}</td><td>${escapeHtml(f.station||'-')}</td><td class="action-btns">${actions}</td></tr>`; } document.getElementById('fuelTableBody').innerHTML = html||'<tr><td colspan="8">No records found</td></tr>'; }
+    function saveFuel(){ let id = editIds.fuel || Date.now()+''; let rec = {id, date:document.getElementById('fuelDate').value, fuelType:document.getElementById('fuelType').value, bulkCode:document.getElementById('fuelCode').value, amount:document.getElementById('fuelAmount').value, dept:document.getElementById('fuelDept').value, district:document.getElementById('fuelDistrict').value, station:document.getElementById('fuelStation').value, usageType:document.getElementById('fuelUsage').value}; if(!rec.bulkCode||!rec.amount) return alert('Bulk code and amount required'); if(editIds.fuel){ let idx=fuelData.findIndex(f=>f.id==editIds.fuel); if(idx!==-1) fuelData[idx]=rec; editIds.fuel=null; } else fuelData.push(rec); saveAll(); renderAll(); clearFuelForm(); toggleEdit('fuel', false); }
+    function editFuel(id){ let f=fuelData.find(f=>f.id==id); if(f){ document.getElementById('fuelDate').value=f.date||''; document.getElementById('fuelType').value=f.fuelType; document.getElementById('fuelCode').value=f.bulkCode; document.getElementById('fuelAmount').value=f.amount; document.getElementById('fuelDept').value=f.dept||''; document.getElementById('fuelDistrict').value=f.district||''; document.getElementById('fuelStation').value=f.station||''; document.getElementById('fuelUsage').value=f.usageType||''; editIds.fuel=id; toggleEdit('fuel', true); } }
+    function deleteFuel(id){ if(confirm('Delete?')){ fuelData=fuelData.filter(f=>f.id!=id); saveAll(); renderAll(); if(editIds.fuel==id) clearFuelForm(); } }
+    function clearFuelForm(){ document.querySelectorAll('#bulkFuelPane .form-grid input, #bulkFuelPane .form-grid select').forEach(i=>i.value=''); editIds.fuel=null; toggleEdit('fuel', false); }
+
+    // ACCIDENT
+    function renderAccident(){ let search = document.getElementById('searchAcc')?.value.toLowerCase()||''; let filtered = accidentData.filter(a=> a.bxReg?.toLowerCase().includes(search)||a.prvtReg?.toLowerCase().includes(search)); let html=''; for(let a of filtered){ let actions = (currentUser && (currentUser.role === 'admin' || currentUser.role === 'user')) ? `<button class="edit-btn" onclick="editAccident('${a.id}')">Edit</button><button class="delete-btn" onclick="deleteAccident('${a.id}')">Del</button>` : 'View'; html+=`<tr><td>${escapeHtml(a.bxReg||'-')}</td><td>${escapeHtml(a.prvtReg||'-')}</td><td>${escapeHtml(a.dept||'-')}</td><td>${escapeHtml(a.date||'-')}</td><td>${escapeHtml(a.costBx||'-')}</td><td>${escapeHtml(a.costPrvt||'-')}</td><td>${escapeHtml(a.person||'-')}</td><td class="action-btns">${actions}</td></tr>`; } document.getElementById('accTableBody').innerHTML = html||'<tr><td colspan="8">No records found</td></tr>'; }
+    function saveAccident(){ let id = editIds.accident || Date.now()+''; let rec = {id, bxReg:document.getElementById('accBxReg').value, prvtReg:document.getElementById('accPrvtReg').value, dept:document.getElementById('accDept').value, date:document.getElementById('accDate').value, costBx:document.getElementById('accCostBx').value, costPrvt:document.getElementById('accCostPrvt').value, person:document.getElementById('accPerson').value}; if(!rec.bxReg&&!rec.prvtReg) return alert('At least one registration required'); if(editIds.accident){ let idx=accidentData.findIndex(a=>a.id==editIds.accident); if(idx!==-1) accidentData[idx]=rec; editIds.accident=null; } else accidentData.push(rec); saveAll(); renderAll(); clearAccidentForm(); toggleEdit('accident', false); }
+    function editAccident(id){ let a=accidentData.find(a=>a.id==id); if(a){ document.getElementById('accBxReg').value=a.bxReg||''; document.getElementById('accPrvtReg').value=a.prvtReg||''; document.getElementById('accDept').value=a.dept||''; document.getElementById('accDate').value=a.date||''; document.getElementById('accCostBx').value=a.costBx||''; document.getElementById('accCostPrvt').value=a.costPrvt||''; document.getElementById('accPerson').value=a.person||''; editIds.accident=id; toggleEdit('accident', true); } }
+    function deleteAccident(id){ if(confirm('Delete?')){ accidentData=accidentData.filter(a=>a.id!=id); saveAll(); renderAll(); if(editIds.accident==id) clearAccidentForm(); } }
+    function clearAccidentForm(){ document.querySelectorAll('#accidentPane .form-grid input, #accidentPane .form-grid select').forEach(i=>i.value=''); editIds.accident=null; toggleEdit('accident', false); }
+
+    // MAINTENANCE
+    function renderMaintenance(){ let search = document.getElementById('searchMaint')?.value.toLowerCase()||''; let filtered = maintenanceData.filter(m=> m.regNo?.toLowerCase().includes(search)||m.garage?.toLowerCase().includes(search)); let html=''; for(let m of filtered){ let actions = (currentUser && (currentUser.role === 'admin' || currentUser.role === 'user')) ? `<button class="edit-btn" onclick="editMaintenance('${m.id}')">Edit</button><button class="delete-btn" onclick="deleteMaintenance('${m.id}')">Del</button>` : 'View'; html+=`<tr><td>${escapeHtml(m.regNo)}</td><td>${escapeHtml(m.make)} ${escapeHtml(m.model)}</td><td>${escapeHtml(m.dept||'-')}</td><td>${escapeHtml((m.description||'').substring(0,20))}</td><td>${escapeHtml(m.date||'-')}</td><td>${escapeHtml(m.garage||'-')}</td><td>${escapeHtml(m.days||'-')}</td><td>${escapeHtml(m.cost||'-')}</td><td>${escapeHtml(m.status)}</td><td class="action-btns">${actions}</td></tr>`; } document.getElementById('maintTableBody').innerHTML = html||'<tr><td colspan="10">No records found</td></tr>'; }
+    function saveMaintenance(){ let id = editIds.maintenance || Date.now()+''; let rec = {id, regNo:document.getElementById('maintRegNo').value, make:document.getElementById('maintMake').value, model:document.getElementById('maintModel').value, dept:document.getElementById('maintDept').value, description:document.getElementById('maintDescription').value, date:document.getElementById('maintDate').value, garage:document.getElementById('maintGarage').value, days:document.getElementById('maintDays').value, cost:document.getElementById('maintCost').value, status:document.getElementById('maintStatus').value}; if(!rec.regNo) return alert('Reg required'); if(editIds.maintenance){ let idx=maintenanceData.findIndex(m=>m.id==editIds.maintenance); if(idx!==-1) maintenanceData[idx]=rec; editIds.maintenance=null; } else maintenanceData.push(rec); saveAll(); renderAll(); clearMaintenanceForm(); toggleEdit('maintenance', false); }
+    function editMaintenance(id){ let m=maintenanceData.find(m=>m.id==id); if(m){ document.getElementById('maintRegNo').value=m.regNo; document.getElementById('maintMake').value=m.make||''; document.getElementById('maintModel').value=m.model||''; document.getElementById('maintDept').value=m.dept||''; document.getElementById('maintDescription').value=m.description||''; document.getElementById('maintDate').value=m.date||''; document.getElementById('maintGarage').value=m.garage||''; document.getElementById('maintDays').value=m.days||''; document.getElementById('maintCost').value=m.cost||''; document.getElementById('maintStatus').value=m.status; editIds.maintenance=id; toggleEdit('maintenance', true); } }
+    function deleteMaintenance(id){ if(confirm('Delete?')){ maintenanceData=maintenanceData.filter(m=>m.id!=id); saveAll(); renderAll(); if(editIds.maintenance==id) clearMaintenanceForm(); } }
+    function clearMaintenanceForm(){ document.querySelectorAll('#maintenancePane .form-grid input, #maintenancePane .form-grid select, #maintenancePane .form-grid textarea').forEach(i=>i.value=''); editIds.maintenance=null; toggleEdit('maintenance', false); }
+
+    // UTILIZATION
+    function renderUtilization(){ let search = document.getElementById('searchUtil')?.value.toLowerCase()||''; let filtered = utilizationData.filter(u=> u.regNo?.toLowerCase().includes(search)||u.dept?.toLowerCase().includes(search)); let html=''; for(let u of filtered){ let utilPercent = u.annualKm && u.confirmedKm ? ((u.confirmedKm / (u.annualKm||1)) * 100).toFixed(1) : '0'; let actions = (currentUser && (currentUser.role === 'admin' || currentUser.role === 'user')) ? `<button class="edit-btn" onclick="editUtilization('${u.id}')">Edit</button><button class="delete-btn" onclick="deleteUtilization('${u.id}')">Del</button>` : 'View'; html+=`<tr><td>${escapeHtml(u.regNo)}</td><td>${escapeHtml(u.dept||'-')}</td><td>${escapeHtml(u.make)} ${escapeHtml(u.model)}</td><td>${escapeHtml(u.majorType||'-')}</td><td>${escapeHtml(u.confirmedKm||'-')}</td><td>${escapeHtml(u.workshopDays||'-')}</td><td>${escapeHtml(u.annualKm||'-')}</td><td>${utilPercent}%</td><td class="action-btns">${actions}</td></tr>`; } document.getElementById('utilTableBody').innerHTML = html||'<tr><td colspan="9">No records found</td></tr>'; }
+    function saveUtilization(){ let id = editIds.utilization || Date.now()+''; let rec = {id, regNo:document.getElementById('utilRegNo').value, dept:document.getElementById('utilDept').value, make:document.getElementById('utilMake').value, model:document.getElementById('utilModel').value, majorType:document.getElementById('utilMajorType').value, confirmedKm:document.getElementById('utilConfirmedKm').value, workshopDays:document.getElementById('utilWorkshopDays').value, annualKm:document.getElementById('utilAnnualKm').value, adjustedKm:document.getElementById('utilAdjustedKm').value, utilization:document.getElementById('utilPercent').value, location:document.getElementById('utilLocation').value, subLocation:document.getElementById('utilSubLocation').value}; if(!rec.regNo) return alert('Reg required'); if(editIds.utilization){ let idx=utilizationData.findIndex(u=>u.id==editIds.utilization); if(idx!==-1) utilizationData[idx]=rec; editIds.utilization=null; } else utilizationData.push(rec); saveAll(); renderAll(); clearUtilizationForm(); toggleEdit('utilization', false); }
+    function editUtilization(id){ let u=utilizationData.find(u=>u.id==id); if(u){ document.getElementById('utilRegNo').value=u.regNo; document.getElementById('utilDept').value=u.dept||''; document.getElementById('utilMake').value=u.make||''; document.getElementById('utilModel').value=u.model||''; document.getElementById('utilMajorType').value=u.majorType||''; document.getElementById('utilConfirmedKm').value=u.confirmedKm||''; document.getElementById('utilWorkshopDays').value=u.workshopDays||''; document.getElementById('utilAnnualKm').value=u.annualKm||''; document.getElementById('utilAdjustedKm').value=u.adjustedKm||''; document.getElementById('utilPercent').value=u.utilization||''; document.getElementById('utilLocation').value=u.location||''; document.getElementById('utilSubLocation').value=u.subLocation||''; editIds.utilization=id; toggleEdit('utilization', true); } }
+    function deleteUtilization(id){ if(confirm('Delete?')){ utilizationData=utilizationData.filter(u=>u.id!=id); saveAll(); renderAll(); if(editIds.utilization==id) clearUtilizationForm(); } }
+    function clearUtilizationForm(){ document.querySelectorAll('#utilizationPane .form-grid input, #utilizationPane .form-grid select').forEach(i=>i.value=''); editIds.utilization=null; toggleEdit('utilization', false); }
+
+    // MASTER SPREADSHEET
+    function renderMaster(){ let all = []; for(let r of gpoData) all.push({type:'GPO', ref:r.gpoNumber, regNo:r.regNo, date:r.gpoDate, dept:r.dept, details:r.description, status:r.status}); for(let r of invoiceData) all.push({type:'Invoice', ref:r.invNumber, regNo:r.regNo, date:r.invDate, dept:r.dept, details:r.description, status:r.status}); for(let f of fuelData) all.push({type:'Fuel', ref:f.bulkCode, regNo:'-', date:f.date, dept:f.dept, details:`${f.amount}L ${f.fuelType}`, status:'-'}); for(let a of accidentData) all.push({type:'Accident', ref:a.bxReg||a.prvtReg, regNo:a.bxReg||a.prvtReg, date:a.date, dept:a.dept, details:`Cost: B${a.costBx||0}`, status:'-'}); let html=''; for(let r of all) html+=`<tr><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.regNo)}</td><td>${escapeHtml(r.ref)}</td><td>${escapeHtml(r.date||'-')}</td><td>${escapeHtml(r.dept||'-')}</td><td style="max-width:200px;">${escapeHtml((r.details||'').substring(0,50))}</td><td>${escapeHtml(r.status||'-')}</td></tr>`; document.getElementById('masterTableBody').innerHTML = html||'<tr><td colspan="7">No records found</td></tr>'; }
+
+    // ADMIN USER MANAGEMENT
+    function renderUsers(){ let html=''; for(let u of usersData){ html+=`<tr><td>${escapeHtml(u.username)}</td><td><span style="background:#e2e8f0; padding:2px 8px; border-radius:20px;">${u.role}</span></td><td class="action-btns">${u.username !== 'admin' ? `<button class="reset-btn" onclick="resetUserPass('${u.username}')">Reset Pass</button><button class="delete-btn" onclick="deleteUser('${u.username}')">Delete</button>` : '<span style="color:#6b7280;">Protected</span>'}</td></tr>`; } document.getElementById('usersList').innerHTML = html||'<tr><td colspan="3">No users found</td></tr>'; }
+    function resetUserPass(username){ let newPass = prompt(`Enter new password for user "${username}":`); if(newPass && newPass.trim()){ let user = usersData.find(u=>u.username===username); if(user){ user.password = newPass.trim(); saveAll(); renderUsers(); alert(`Password for ${username} has been reset.`); } } }
+    function createUser(){ let username = document.getElementById('newUserName').value.trim(); let password = document.getElementById('newUserPass').value.trim(); let role = document.getElementById('newUserRole').value; if(!username||!password) return alert('Enter username and password'); if(usersData.find(u=>u.username===username)) return alert('Username already exists'); usersData.push({username, password, role}); saveAll(); renderUsers(); document.getElementById('newUserName').value = ''; document.getElementById('newUserPass').value = ''; alert(`User "${username}" created successfully`); }
+    function deleteUser(username){ if(confirm(`Delete user "${username}"? This action cannot be undone.`)){ usersData = usersData.filter(u=>u.username!==username); saveAll(); renderUsers(); alert(`User "${username}" deleted.`); } }
+
+    // LOGIN/LOGOUT - FIXED: Reset to default dashboard on login
+    function loginAs(username, password, role){ 
+        let found = usersData.find(u=>u.username===username && u.password===password && u.role===role); 
+        if(found || role==='guest'){ 
+            currentUser = found ? found : {username:'Guest', role:'guest'}; 
+            document.getElementById('loginPage').style.display='none'; 
+            document.getElementById('dashboard').style.display='block'; 
+            document.getElementById('roleDisplay').innerHTML = currentUser.role.toUpperCase() + ': ' + currentUser.username; 
+            
+            // Reset to default dashboard (Fleet Register panel)
+            resetToDefaultDashboard();
+            
+            updateFormVisibility(); 
+            let isAdminUser = currentUser.role !== 'guest'; 
+            document.getElementById('adminPanelTab').style.display = currentUser.role === 'admin' ? 'inline-flex' : 'none'; 
+            renderAll(); 
+        } else { 
+            alert('Invalid username or password'); 
+        } 
+    }
+    
+    function handleLogin(type){ 
+        if(type==='admin') loginAs(document.getElementById('adminUsername').value, document.getElementById('adminPassword').value, 'admin'); 
+        else if(type==='user') loginAs(document.getElementById('userUsername').value, document.getElementById('userPassword').value, 'user'); 
+        else loginAs('guest','','guest'); 
+    }
+    
+    function logout(){ 
+        currentUser = null; 
+        // Reset login form values
+        document.getElementById('adminUsername').value = ''; 
+        document.getElementById('adminPassword').value = ''; 
+        document.getElementById('userUsername').value = ''; 
+        document.getElementById('userPassword').value = ''; 
+        // Show login page, hide dashboard
+        document.getElementById('loginPage').style.display = 'flex'; 
+        document.getElementById('dashboard').style.display = 'none'; 
+        // Reset to default active tab for next login
+        resetToDefaultDashboard();
+    }
+
+    function printTable(tableId, title){ let w = window.open('', '_blank'); let html = document.getElementById(tableId).cloneNode(true); w.document.write(`<html><head><title>${title}</title><style>body{font-family:Arial;padding:20px;} table{border-collapse:collapse;width:100%;} th,td{border:1px solid #ccc;padding:8px;text-align:left;} @page{size:landscape;margin:1.5cm;}</style></head><body><h2>Ministry of Lands & Agriculture - ${title}</h2>${html.outerHTML}<p>Printed: ${new Date().toLocaleString()}</p></body></html>`); w.document.close(); w.print(); }
+
+    // Event Listeners
+    document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',function(){ document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); this.classList.add('active'); document.querySelectorAll('.login-form').forEach(f=>f.classList.remove('active-form')); document.getElementById(this.dataset.tab+'Form').classList.add('active-form'); }));
+    document.querySelectorAll('.main-tab').forEach(tab=>tab.addEventListener('click',function(){ document.querySelectorAll('.main-tab').forEach(t=>t.classList.remove('active')); this.classList.add('active'); document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active-pane')); document.getElementById(this.dataset.pane+'Pane').classList.add('active-pane'); }));
+    
+    document.getElementById('saveFleetBtn')?.addEventListener('click',saveFleet); document.getElementById('editFleetBtn')?.addEventListener('click',saveFleet); document.getElementById('cancelFleetEdit')?.addEventListener('click',clearFleetForm);
+    document.getElementById('saveGpoBtn')?.addEventListener('click',saveGpo); document.getElementById('editGpoBtn')?.addEventListener('click',saveGpo); document.getElementById('cancelGpoEdit')?.addEventListener('click',clearGpoForm);
+    document.getElementById('saveInvBtn')?.addEventListener('click',saveInvoice); document.getElementById('editInvBtn')?.addEventListener('click',saveInvoice); document.getElementById('cancelInvEdit')?.addEventListener('click',clearInvoiceForm);
+    document.getElementById('saveLogBtn')?.addEventListener('click',saveLog); document.getElementById('editLogBtn')?.addEventListener('click',saveLog); document.getElementById('cancelLogEdit')?.addEventListener('click',clearLogForm);
+    document.getElementById('saveFuelBtn')?.addEventListener('click',saveFuel); document.getElementById('editFuelBtn')?.addEventListener('click',saveFuel); document.getElementById('cancelFuelEdit')?.addEventListener('click',clearFuelForm);
+    document.getElementById('saveAccBtn')?.addEventListener('click',saveAccident); document.getElementById('editAccBtn')?.addEventListener('click',saveAccident); document.getElementById('cancelAccEdit')?.addEventListener('click',clearAccidentForm);
+    document.getElementById('saveMaintBtn')?.addEventListener('click',saveMaintenance); document.getElementById('editMaintBtn')?.addEventListener('click',saveMaintenance); document.getElementById('cancelMaintEdit')?.addEventListener('click',clearMaintenanceForm);
+    document.getElementById('saveUtilBtn')?.addEventListener('click',saveUtilization); document.getElementById('editUtilBtn')?.addEventListener('click',saveUtilization); document.getElementById('cancelUtilEdit')?.addEventListener('click',clearUtilizationForm);
+    
+    document.getElementById('searchFleet')?.addEventListener('keyup',()=>renderFleet()); document.getElementById('searchGpo')?.addEventListener('keyup',()=>renderGpo()); document.getElementById('searchInv')?.addEventListener('keyup',()=>renderInvoice()); document.getElementById('searchLog')?.addEventListener('keyup',()=>renderLogbook()); document.getElementById('searchFuel')?.addEventListener('keyup',()=>renderFuel()); document.getElementById('searchAcc')?.addEventListener('keyup',()=>renderAccident()); document.getElementById('searchMaint')?.addEventListener('keyup',()=>renderMaintenance()); document.getElementById('searchUtil')?.addEventListener('keyup',()=>renderUtilization());
+    
+    // Sample data
+    if(fleetData.length===0){ fleetData.push({id:"1",regNo:"KCA 001A",district:"Gaborone",location:"Head Office",make:"Toyota",model:"Hilux",year:"2020",price:"450000",status:"Active",dept:"CROP PRODUCTION"}); saveAll(); }
+    renderAll();
+</script>
+</body>
+</html>
